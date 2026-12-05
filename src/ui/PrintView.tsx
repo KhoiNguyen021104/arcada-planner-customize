@@ -1,65 +1,19 @@
+import { createPortal } from 'react-dom';
 import { Stage, Layer, Rect, Line, Text, Image as KImage, Circle, Group } from 'react-konva';
 import { useStore } from '../store';
+import { useConfig } from '../config';
+import { getCachedImage } from '../images';
 import { WALL_THICKNESS, INTERIOR_WALL_THICKNESS, METER } from '../constants';
-import { dist, angleDeg } from '../helpers';
+import { dist, angleDeg, floorBounds } from '../helpers';
 import type { FloorState } from '../types';
-import { useEffect, useState } from 'react';
 
 const PAGE_W = 794;  // A4 at 96dpi
 const PAGE_H = 1123;
 const PAD = 60;
 
-// Image cache shared with EditorStage (global)
-const printImgCache = new Map<string, HTMLImageElement>();
-
-function useFloorImages(floor: FloorState): boolean {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const paths = [...new Set(floor.furniture.map(f => `${import.meta.env.BASE_URL}assets/2d/${f.path}.svg`))];
-    let loaded = 0;
-    if (paths.length === 0) { setReady(true); return; }
-    for (const src of paths) {
-      if (printImgCache.has(src)) { loaded++; continue; }
-      const el = new window.Image();
-      el.onload = () => { printImgCache.set(src, el); loaded++; if (loaded === paths.length) setReady(true); };
-      el.src = src;
-    }
-    if (loaded === paths.length) setReady(true);
-  }, [floor]);
-  return ready;
-}
-
-function floorBounds(floor: FloorState): { minX: number; minY: number; maxX: number; maxY: number } | null {
-  if (floor.nodes.length === 0 && floor.furniture.length === 0) return null;
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-
-  for (const n of floor.nodes) {
-    minX = Math.min(minX, n.x - WALL_THICKNESS);
-    minY = Math.min(minY, n.y - WALL_THICKNESS);
-    maxX = Math.max(maxX, n.x + WALL_THICKNESS);
-    maxY = Math.max(maxY, n.y + WALL_THICKNESS);
-  }
-
-  for (const f of floor.furniture) {
-    const rad = f.rot * Math.PI / 180;
-    const cos = Math.cos(rad), sin = Math.sin(rad);
-    const corners = [
-      { x: f.x, y: f.y },
-      { x: f.x + f.w * cos, y: f.y + f.w * sin },
-      { x: f.x - f.h * sin, y: f.y + f.h * cos },
-      { x: f.x + f.w * cos - f.h * sin, y: f.y + f.w * sin + f.h * cos },
-    ];
-    for (const c of corners) {
-      minX = Math.min(minX, c.x); minY = Math.min(minY, c.y);
-      maxX = Math.max(maxX, c.x); maxY = Math.max(maxY, c.y);
-    }
-  }
-
-  return { minX, minY, maxX, maxY };
-}
-
+// Images are preloaded by controller.print() before this renders.
 function PrintFloor({ floor, index }: { floor: FloorState; index: number }) {
-  const ready = useFloorImages(floor);
+  const { resolveImage } = useConfig();
   const bounds = floorBounds(floor);
 
   if (!bounds) {
@@ -112,8 +66,8 @@ function PrintFloor({ floor, index }: { floor: FloorState; index: number }) {
           ))}
 
           {/* Furniture */}
-          {ready && floor.furniture.map(f => {
-            const img = printImgCache.get(`${import.meta.env.BASE_URL}assets/2d/${f.path}.svg`);
+          {floor.furniture.map(f => {
+            const img = getCachedImage(resolveImage(f.path));
             return (
               <Group key={f.id} x={f.x} y={f.y} rotation={f.rot}>
                 {img ? <KImage image={img} width={f.w} height={f.h} /> : <Rect width={f.w} height={f.h} fill="#eee" stroke="#ccc" strokeWidth={1} />}
@@ -126,14 +80,18 @@ function PrintFloor({ floor, index }: { floor: FloorState; index: number }) {
   );
 }
 
+/** Rendered into <body> only while printing, so the host page is not printed with it. */
 export function PrintView() {
-  const floors = useStore(s => s.floors);
+  const floors   = useStore(s => s.floors);
+  const printing = useStore(s => s.printing);
+  if (!printing) return null;
 
-  return (
-    <div className="print-view">
+  return createPortal(
+    <div className="arcada-print-root">
       {floors.map((floor, i) => (
         <PrintFloor key={i} floor={floor} index={i} />
       ))}
-    </div>
+    </div>,
+    document.body,
   );
 }

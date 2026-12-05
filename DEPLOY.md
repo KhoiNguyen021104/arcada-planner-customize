@@ -1,5 +1,7 @@
 # Deploy to GitHub Pages
 
+> **Now:** `npm run deploy` builds the demo with `--base=/arcada-planner/` into `demo-dist/` and publishes it; `vite.config.ts` needs no `base`. Change the base in the `deploy` script if your repo name differs. The steps below are the original setup.
+
 Step-by-step guide to build and serve Arcada Planner on GitHub Pages.
 
 ---

@@ -1,26 +1,43 @@
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-body { overflow: hidden; font-family: system-ui, sans-serif; background: #ebebeb; }
-
-.app { position: fixed; inset: 0; user-select: none; }
+/* All rules are scoped to .arcada-planner so the host page is not affected. */
+.arcada-planner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 400px;
+  overflow: hidden;
+  user-select: none;
+  font-family: system-ui, sans-serif;
+  background: #ebebeb;
+  color: #222;
+  outline: none;
+  /* the mobile layout follows the planner's size, not the window's */
+  container: arcada / size;
+}
+.arcada-planner *, .arcada-planner *::before, .arcada-planner *::after {
+  box-sizing: border-box; margin: 0; padding: 0;
+}
+.arcada-planner button:disabled { opacity: 0.4; cursor: default; }
 
 /* ── Toolbar (left, 80px) ────────────────────────────────── */
-.toolbar {
-  position: fixed;
+.arcada-planner .toolbar {
+  position: absolute;
   top: 0; left: 0;
   z-index: 100;
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 8px 6px;
-  height: 100vh;
+  height: 100%;
   width: 80px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
   background: #ffffff;
   border-right: 1px solid #e0e0e0;
   box-shadow: 2px 0 8px rgba(0,0,0,0.08);
 }
 
-.toolbar-logo {
+.arcada-planner .toolbar-logo {
   height: 44px;
   display: flex; align-items: center; justify-content: center;
   font-size: 20px; font-weight: 800; color: #1a73e8;
@@ -28,17 +45,17 @@ body { overflow: hidden; font-family: system-ui, sans-serif; background: #ebebeb
   margin-bottom: 4px;
 }
 
-.tool-group {
+.arcada-planner .tool-group {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding-bottom: 8px;
   border-bottom: 1px solid #f0f0f0;
 }
-.tool-group:last-child { border-bottom: none; margin-top: auto; }
-.toolbar-bottom { margin-top: auto; }
+.arcada-planner .tool-group:last-child { border-bottom: none; margin-top: auto; }
+.arcada-planner .toolbar-bottom { margin-top: auto; }
 
-.tool-btn {
+.arcada-planner .tool-btn {
   width: 68px; height: 52px;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 3px;
@@ -47,12 +64,12 @@ body { overflow: hidden; font-family: system-ui, sans-serif; background: #ebebeb
   font-size: 10px; font-weight: 500;
   transition: background 0.15s, color 0.15s;
 }
-.tool-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
-.tool-btn:hover  { background: #f0f0f0; color: #222; }
-.tool-btn.active { background: #e8f0fe; color: #1a73e8; }
+.arcada-planner .tool-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+.arcada-planner .tool-btn:hover  { background: #f0f0f0; color: #222; }
+.arcada-planner .tool-btn.active { background: #e8f0fe; color: #1a73e8; }
 
 /* ── Snap button ─────────────────────────────────────────── */
-.snap-btn-wrap {
+.arcada-planner .snap-btn-wrap {
   width: 68px;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 2px;
@@ -60,59 +77,59 @@ body { overflow: hidden; font-family: system-ui, sans-serif; background: #ebebeb
   border-radius: 8px;
   color: #555;
 }
-.snap-btn-wrap svg { width: 20px; height: 20px; flex-shrink: 0; }
-.snap-btn-wrap.active { color: #1a73e8; }
-.snap-label { font-size: 10px; font-weight: 500; }
-.snap-select {
+.arcada-planner .snap-btn-wrap svg { width: 20px; height: 20px; flex-shrink: 0; }
+.arcada-planner .snap-btn-wrap.active { color: #1a73e8; }
+.arcada-planner .snap-label { font-size: 10px; font-weight: 500; }
+.arcada-planner .snap-select {
   width: 56px; padding: 2px 2px;
   border: 1px solid #ddd; border-radius: 5px;
   font-size: 10px; background: #f5f5f5;
   cursor: pointer; color: #333; text-align: center;
 }
-.snap-select:hover { background: #e8e8e8; }
-.snap-select:focus { outline: 1px solid #1a73e8; border-color: #1a73e8; }
+.arcada-planner .snap-select:hover { background: #e8e8e8; }
+.arcada-planner .snap-select:focus { outline: 1px solid #1a73e8; border-color: #1a73e8; }
 
 /* ── Floor controls ──────────────────────────────────────── */
-.floor-controls {
+.arcada-planner .floor-controls {
   display: flex; align-items: center; justify-content: center;
   gap: 2px; padding: 4px 2px;
   flex-wrap: wrap;
 }
-.floor-num {
+.arcada-planner .floor-num {
   font-size: 13px; font-weight: 700; color: #333;
   min-width: 20px; text-align: center;
 }
-.floor-arrow {
+.arcada-planner .floor-arrow {
   display: flex; align-items: center; justify-content: center;
   width: 22px; height: 22px;
   border: none; border-radius: 5px;
   background: #f5f5f5; cursor: pointer; color: #555;
   transition: background 0.12s;
 }
-.floor-arrow:hover { background: #e0e0e0; }
-.floor-del { color: #e53935; }
-.floor-del:hover { background: #fdecea; }
+.arcada-planner .floor-arrow:hover { background: #e0e0e0; }
+.arcada-planner .floor-del { color: #e53935; }
+.arcada-planner .floor-del:hover { background: #fdecea; }
 
 /* ── Furniture panel (right, 260px, always visible) ──────── */
-.furniture-panel {
-  position: fixed;
+.arcada-planner .furniture-panel {
+  position: absolute;
   top: 0; right: 0;
   z-index: 100;
-  width: 260px; height: 100vh;
+  width: 260px; height: 100%;
   background: #fff;
   border-left: 1px solid #e0e0e0;
   box-shadow: -2px 0 8px rgba(0,0,0,0.08);
   display: flex; flex-direction: row;
 }
 
-.cat-list {
+.arcada-planner .cat-list {
   width: 84px;
   display: flex; flex-direction: column;
   gap: 2px; padding: 10px 5px;
   border-right: 1px solid #f0f0f0;
   overflow-y: auto;
 }
-.cat-list-btn {
+.arcada-planner .cat-list-btn {
   padding: 7px 4px;
   border: none; background: none; cursor: pointer;
   font-size: 11px; font-weight: 500; text-align: center;
@@ -120,30 +137,30 @@ body { overflow: hidden; font-family: system-ui, sans-serif; background: #ebebeb
   transition: background 0.12s, color 0.12s;
   line-height: 1.3;
 }
-.cat-list-btn:hover { background: #f5f5f5; color: #222; }
-.cat-list-btn.active { background: #e8f0fe; color: #1a73e8; font-weight: 700; }
+.arcada-planner .cat-list-btn:hover { background: #f5f5f5; color: #222; }
+.arcada-planner .cat-list-btn.active { background: #e8f0fe; color: #1a73e8; font-weight: 700; }
 
-.items-grid {
+.arcada-planner .items-grid {
   flex: 1; overflow-y: auto;
   display: grid; grid-template-columns: 1fr 1fr;
   gap: 6px; padding: 8px;
   align-content: start;
 }
 
-.furniture-item {
+.arcada-planner .furniture-item {
   display: flex; flex-direction: column; align-items: center; gap: 5px;
   padding: 8px 4px;
   border: 1px solid #e8e8e8; border-radius: 8px;
   background: #fafafa; cursor: pointer;
   transition: all 0.15s;
 }
-.furniture-item:hover { background: #f0f5ff; border-color: #1a73e8; }
-.furniture-item img { width: 64px; height: 64px; object-fit: contain; }
-.furniture-item span { font-size: 10px; color: #555; text-align: center; line-height: 1.3; }
+.arcada-planner .furniture-item:hover { background: #f0f5ff; border-color: #1a73e8; }
+.arcada-planner .furniture-item img { width: 64px; height: 64px; object-fit: contain; }
+.arcada-planner .furniture-item span { font-size: 10px; color: #555; text-align: center; line-height: 1.3; }
 
 /* ── Selection floating panel ────────────────────────────── */
-.selection-panel {
-  position: fixed;
+.arcada-planner .selection-panel {
+  position: absolute;
   z-index: 300;
   background: #fff;
   border: 1px solid #e0e0e0;
@@ -153,53 +170,53 @@ body { overflow: hidden; font-family: system-ui, sans-serif; background: #ebebeb
   box-shadow: 0 4px 20px rgba(0,0,0,0.14);
   font-size: 12px; color: #555;
 }
-.selection-panel label {
+.arcada-planner .selection-panel label {
   display: flex; align-items: center; gap: 4px;
 }
-.selection-panel input {
+.arcada-planner .selection-panel input {
   width: 54px; padding: 3px 6px;
   border: 1px solid #ddd; border-radius: 4px;
   font-size: 12px; text-align: right;
 }
-.selection-panel input:focus { outline: 1px solid #1a73e8; border-color: #1a73e8; }
-.selection-panel input { user-select: text; }
-.sel-delete {
+.arcada-planner .selection-panel input:focus { outline: 1px solid #1a73e8; border-color: #1a73e8; }
+.arcada-planner .selection-panel input { user-select: text; }
+.arcada-planner .sel-delete {
   border: none; background: none; cursor: pointer;
   color: #e53935; padding: 4px; border-radius: 4px;
   display: flex; align-items: center;
   transition: background 0.12s;
 }
-.sel-delete:hover { background: #fdecea; }
+.arcada-planner .sel-delete:hover { background: #fdecea; }
 
 /* ── Help overlay ────────────────────────────────────────── */
-.help-overlay {
-  position: fixed; inset: 0; z-index: 500;
+.arcada-planner .help-overlay {
+  position: absolute; inset: 0; z-index: 500;
   background: rgba(0,0,0,0.35);
   display: flex; align-items: center; justify-content: center;
 }
-.help-box {
+.arcada-planner .help-box {
   background: #fff; border-radius: 12px;
   padding: 28px 32px; max-width: 480px; width: 90%;
   box-shadow: 0 8px 32px rgba(0,0,0,0.18);
 }
-.help-box h3 { margin-bottom: 16px; font-size: 18px; }
-.help-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; }
-.help-box button {
+.arcada-planner .help-box h3 { margin-bottom: 16px; font-size: 18px; }
+.arcada-planner .help-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; }
+.arcada-planner .help-box button {
   margin-top: 20px; padding: 8px 20px;
   background: #1a73e8; color: #fff;
   border: none; border-radius: 6px; cursor: pointer; font-size: 14px;
 }
-.help-box button:hover { background: #1558b0; }
+.arcada-planner .help-box button:hover { background: #1558b0; }
 
 /* ── Mobile toggle button (for furniture panel) ────────── */
-.mobile-panel-toggle {
+.arcada-planner .mobile-panel-toggle {
   display: none;
 }
 
 /* ── Mobile layout (< 768px) ───────────────────────────── */
-@media (max-width: 767px) {
+@container arcada (max-width: 767px) {
   /* Toolbar → horizontal bar at bottom */
-  .toolbar {
+  .arcada-planner .toolbar {
     top: auto; bottom: 0; left: 0; right: 0;
     width: 100%; height: 52px;
     flex-direction: row;
@@ -214,8 +231,8 @@ body { overflow: hidden; font-family: system-ui, sans-serif; background: #ebebeb
     -webkit-overflow-scrolling: touch;
     gap: 2px;
   }
-  .toolbar-logo { display: none; }
-  .tool-group {
+  .arcada-planner .toolbar-logo { display: none; }
+  .arcada-planner .tool-group {
     flex-direction: row;
     flex-shrink: 0;
     border-bottom: none;
@@ -224,35 +241,35 @@ body { overflow: hidden; font-family: system-ui, sans-serif; background: #ebebeb
     padding-right: 4px;
     gap: 1px;
   }
-  .tool-group:last-child { margin-top: 0; margin-left: auto; border-right: none; }
-  .toolbar-bottom { margin-top: 0; margin-left: auto; }
-  .tool-btn { width: 38px; height: 38px; gap: 0; }
-  .tool-btn span { display: none; }
-  .tool-btn svg { width: 18px; height: 18px; }
-  .floor-controls { gap: 1px; padding: 1px; flex-shrink: 0; }
-  .floor-num { font-size: 11px; min-width: 14px; }
-  .floor-arrow { width: 20px; height: 20px; }
-  .snap-btn-wrap { width: auto; flex-direction: row; padding: 3px 4px; gap: 3px; flex-shrink: 0; }
-  .snap-btn-wrap svg { width: 16px; height: 16px; }
-  .snap-label { display: none; }
-  .snap-select { width: 44px; font-size: 9px; padding: 1px; }
+  .arcada-planner .tool-group:last-child { margin-top: 0; margin-left: auto; border-right: none; }
+  .arcada-planner .toolbar-bottom { margin-top: 0; margin-left: auto; }
+  .arcada-planner .tool-btn { width: 38px; height: 38px; gap: 0; }
+  .arcada-planner .tool-btn span { display: none; }
+  .arcada-planner .tool-btn svg { width: 18px; height: 18px; }
+  .arcada-planner .floor-controls { gap: 1px; padding: 1px; flex-shrink: 0; }
+  .arcada-planner .floor-num { font-size: 11px; min-width: 14px; }
+  .arcada-planner .floor-arrow { width: 20px; height: 20px; }
+  .arcada-planner .snap-btn-wrap { width: auto; flex-direction: row; padding: 3px 4px; gap: 3px; flex-shrink: 0; }
+  .arcada-planner .snap-btn-wrap svg { width: 16px; height: 16px; }
+  .arcada-planner .snap-label { display: none; }
+  .arcada-planner .snap-select { width: 44px; font-size: 9px; padding: 1px; }
 
   /* Furniture panel → collapsible overlay from right */
-  .furniture-panel {
+  .arcada-planner .furniture-panel {
     width: 280px;
-    max-width: 80vw;
+    max-width: 80cqw;
     transition: transform 0.25s ease;
     box-shadow: -4px 0 20px rgba(0,0,0,0.15);
   }
-  .furniture-panel.mobile-closed {
+  .arcada-planner .furniture-panel.mobile-closed {
     transform: translateX(100%);
   }
 
   /* Floating toggle button */
-  .mobile-panel-toggle {
+  .arcada-planner .mobile-panel-toggle {
     display: flex;
     align-items: center; justify-content: center;
-    position: fixed;
+    position: absolute;
     top: 12px; right: 12px;
     z-index: 150;
     width: 44px; height: 44px;
@@ -264,66 +281,50 @@ body { overflow: hidden; font-family: system-ui, sans-serif; background: #ebebeb
     color: #555;
     transition: background 0.15s;
   }
-  .mobile-panel-toggle:hover { background: #f0f0f0; }
-  .mobile-panel-toggle.active { background: #e8f0fe; color: #1a73e8; }
+  .arcada-planner .mobile-panel-toggle:hover { background: #f0f0f0; }
+  .arcada-planner .mobile-panel-toggle.active { background: #e8f0fe; color: #1a73e8; }
 
   /* Backdrop when panel open on mobile */
-  .mobile-backdrop {
-    position: fixed; inset: 0;
+  .arcada-planner .mobile-backdrop {
+    position: absolute; inset: 0;
     z-index: 90;
     background: rgba(0,0,0,0.2);
   }
 
   /* Selection panel adjustments */
-  .selection-panel {
+  .arcada-planner .selection-panel {
     font-size: 11px;
     padding: 5px 10px;
     gap: 8px;
-    max-width: calc(100vw - 16px);
+    max-width: calc(100cqw - 16px);
   }
-  .selection-panel input { width: 44px; font-size: 11px; padding: 2px 4px; }
+  .arcada-planner .selection-panel input { width: 44px; font-size: 11px; padding: 2px 4px; }
 }
 
 /* ── Mobile landscape (short screens) ──────────────────── */
-@media (max-width: 767px) and (max-height: 500px) {
-  .toolbar { height: 44px; padding: 2px 6px; }
-  .tool-btn { width: 34px; height: 34px; }
-  .tool-btn svg { width: 16px; height: 16px; }
-  .floor-arrow { width: 18px; height: 18px; }
-  .snap-btn-wrap svg { width: 14px; height: 14px; }
+@container arcada (max-width: 767px) and (max-height: 500px) {
+  .arcada-planner .toolbar { height: 44px; padding: 2px 6px; }
+  .arcada-planner .tool-btn { width: 34px; height: 34px; }
+  .arcada-planner .tool-btn svg { width: 16px; height: 16px; }
+  .arcada-planner .floor-arrow { width: 18px; height: 18px; }
+  .arcada-planner .snap-btn-wrap svg { width: 14px; height: 14px; }
 }
 
-/* ── Print view ─────────────────────────────────────────── */
-.print-view {
-  display: none;
-}
+/* ── Print (rendered into <body> only while printing) ───── */
+.arcada-print-root { display: none; }
 
 @media print {
-  body {
+  body.arcada-printing > :not(.arcada-print-root) { display: none !important; }
+  body.arcada-printing {
     overflow: visible !important;
     background: white !important;
+    margin: 0 !important;
   }
-  .app {
-    position: static !important;
-  }
-  .toolbar,
-  .furniture-panel,
-  .selection-panel,
-  .help-overlay {
-    display: none !important;
-  }
-  /* Hide the main editor canvas */
-  .app > div:first-child canvas {
-    display: none !important;
-  }
-  .print-view {
-    display: block !important;
-  }
-  .print-page {
+  body.arcada-printing > .arcada-print-root { display: block !important; }
+  .arcada-print-root .print-page {
     page-break-after: always;
     width: 100%;
+    font-family: system-ui, sans-serif;
   }
-  .print-page:last-child {
-    page-break-after: avoid;
-  }
+  .arcada-print-root .print-page:last-child { page-break-after: avoid; }
 }

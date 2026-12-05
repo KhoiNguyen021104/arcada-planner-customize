@@ -50,6 +50,88 @@ Use the arrows in the toolbar to add and navigate floors. Each floor is independ
 
 ---
 
+## Use as an npm package
+
+```bash
+npm install arcada-planner react react-dom konva react-konva
+```
+
+The furniture SVGs are bundled into the package: nothing to host. Give the planner a container with a height; it sizes itself to that container, not to the window.
+
+```tsx
+import { useRef } from 'react';
+import { FloorPlanner, type PlannerHandle } from 'arcada-planner';
+import 'arcada-planner/style.css';
+
+export function Editor({ plan, onPersist }) {
+  const planner = useRef<PlannerHandle>(null);
+  return (
+    <div style={{ height: 600 }}>
+      <FloorPlanner
+        ref={planner}
+        initialData={plan}                     // JSON string or object
+        onChange={(data) => onPersist(data)}   // every edit (debounce it)
+        onSave={(json) => upload(json)}        // replaces the default download
+        onSelectionChange={(item) => console.log(item)}
+        onEvent={(e) => console.log(e.type, e)} // every event
+      />
+      <button onClick={() => planner.current?.dispatch({ type: 'addFurniture', item: 'couch' })}>
+        Add couch
+      </button>
+    </div>
+  );
+}
+```
+
+### Events (planner → host)
+
+Via props (`onChange`, `onSave`, `onSelectionChange`, `onToolChange`, `onFloorChange`, `onError`, or `onEvent` for all), or via `handle.on(type, fn)` / `handle.on('*', fn)`, which return an unsubscribe function.
+
+| Event | Payload |
+|---|---|
+| `change` | `{ data }`: the whole plan, after every edit |
+| `selectionChange` | `{ item \| null }` |
+| `toolChange` | `{ tool: 'select' \| 'wall' \| 'erase' }` |
+| `floorChange` | `{ index, count }` |
+| `historyChange` | `{ canUndo, canRedo }` |
+| `furnitureAdd` / `furnitureUpdate` | `{ item, floor }` |
+| `furnitureRemove` | `{ id, floor }` |
+| `wallAdd` / `wallRemove` | `{ wall, floor }` / `{ id, floor }` |
+| `save` | `{ json, data }`: user pressed Save / Ctrl+S. The file is downloaded only if nobody handles it. |
+| `load` | `{ data }` |
+| `print` | `{}` |
+| `error` | `{ error, source }` |
+
+### Commands (host → planner)
+
+With the handle from `ref` (or `onReady`): call methods such as `load`, `getData`, `toJSON`, `clear`, `setTool`, `undo`, `redo`, `addFurniture`, `updateFurniture`, `removeFurniture`, `select`, `setFloor`, `addFloor`, `removeFloor`, `setSnap`, `setLabelsVisible`, `zoomToFit`, `centerView`, `save`, `download`, `print`, or send the same as a command object: `handle.dispatch({ type: 'setTool', tool: 'wall' })`.
+
+### Other props
+
+`catalog` (replace the furniture catalog), `images` (`imagePath → URL` for your own items), `showToolbar`, `showFurniturePanel`, `keyboardShortcuts` (default on, only while the planner has focus), `confirmOnLeave`, `onLoadRequest` (replace the file picker), `className`, `style`.
+
+### Without React components (Vue, Angular, plain JS)
+
+```js
+import { mountFloorPlanner } from 'arcada-planner';
+import 'arcada-planner/style.css';
+
+const planner = mountFloorPlanner(document.getElementById('planner'), { initialData });
+planner.on('change', ({ data }) => save(data));
+planner.dispatch({ type: 'zoomToFit' });
+// planner.update({ showToolbar: false }); planner.unmount();
+```
+
+### Building the package
+
+```bash
+npm run build:lib   # dist/: index.js (ESM), index.cjs, style.css, types/
+npm pack            # try the tarball in another app before publishing
+npm run dev         # demo page (demo/main.tsx)
+```
+
+---
+
 ## Tools
 
 | Tool | What it does |

@@ -6,28 +6,12 @@ import {
 } from 'lucide-react';
 import { useStore } from '../store';
 import { Tool } from '../constants';
-
-function saveToFile(data: string) {
-  localStorage.setItem('arcada-autosave', data);
-  const blob = new Blob([data], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = 'floor-plan.arcada'; a.click();
-  URL.revokeObjectURL(url);
-}
-
-function loadFromFile(onLoad: (json: string) => void) {
-  const input = document.createElement('input');
-  input.type = 'file'; input.accept = '.json,.arcada';
-  input.onchange = async (e) => {
-    const file = (e.target as HTMLInputElement).files?.item(0);
-    if (file) onLoad(await file.text());
-  };
-  input.click();
-}
+import { useController } from '../controllerContext';
 
 export function Toolbar() {
-  const { tool, setTool, snapSize, setSnapSize, labelsVisible, fi, toggleLabels, changeFloor, removeFloor, save, load } = useStore();
+  const { tool, setTool, snapSize, setSnapSize, labelsVisible, fi, toggleLabels, changeFloor, removeFloor } = useStore();
+  const floorCount = useStore(s => s.floors.length);
+  const controller = useController();
   const [showHelp, setShowHelp] = useState(false);
 
   const toolBtn = (icon: React.ReactNode, label: string, t: Tool) => (
@@ -77,7 +61,8 @@ export function Toolbar() {
             <button className="floor-arrow" title="Floor up"   onClick={() => changeFloor(1)}><ChevronUp size={14} /></button>
             <span className="floor-num">{fi}</span>
             <button className="floor-arrow" title="Floor down" onClick={() => changeFloor(-1)}><ChevronDown size={14} /></button>
-            <button className="floor-arrow floor-del" title="Delete floor" onClick={() => { if (!removeFloor()) alert('Cannot delete the only floor.'); }}>
+            <button className="floor-arrow floor-del" title={floorCount > 1 ? 'Delete floor' : 'Cannot delete the only floor'}
+              disabled={floorCount <= 1} onClick={() => removeFloor()}>
               <Trash2 size={12} />
             </button>
           </div>
@@ -103,9 +88,9 @@ export function Toolbar() {
         </div>
 
         <div className="tool-group toolbar-bottom">
-          {actionBtn(<Save size={20} />,       'Save',  () => saveToFile(save()))}
-          {actionBtn(<FolderOpen size={20} />, 'Load',  () => loadFromFile(load))}
-          {actionBtn(<Printer size={20} />,    'Print', () => window.print())}
+          {actionBtn(<Save size={20} />,       'Save',  () => controller.save())}
+          {actionBtn(<FolderOpen size={20} />, 'Load',  () => void controller.requestLoad())}
+          {actionBtn(<Printer size={20} />,    'Print', () => void controller.print())}
           {actionBtn(<HelpCircle size={20} />, 'Help',  () => setShowHelp(true))}
         </div>
       </nav>
@@ -123,7 +108,7 @@ export function Toolbar() {
               <li><b>Zoom:</b> Scroll wheel</li>
               <li><b>Snap:</b> Configurable grid snap (Off / 5 / 10 / 25 / 50 cm)</li>
               <li><b>Escape:</b> Return to Select tool</li>
-              <li><b>Ctrl+S:</b> Quick save</li>
+              <li><b>Ctrl+S:</b> Save</li>
               <li><b>Ctrl+Z / Ctrl+Shift+Z:</b> Undo / Redo</li>
               <li><b>Ctrl+C / Ctrl+V / Ctrl+X:</b> Copy / Paste / Cut</li>
               <li><b>Delete:</b> Remove selected furniture</li>

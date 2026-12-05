@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useRef, useState, useMemo } from 'react';
 import { Stage, Layer, Rect, Line, Text, Image as KImage, Circle, Group } from 'react-konva';
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
@@ -6,9 +6,9 @@ import { useStore } from '../store';
 import { Tool, WALL_THICKNESS, INTERIOR_WALL_THICKNESS, WORLD, METER } from '../constants';
 import { dist, angleDeg, localToWorld, worldToLocal } from '../helpers';
 import type { WallNode, Wall, FurnitureItem } from '../types';
+import { useImage } from '../images';
+import { useConfig } from '../config';
 
-const TOOLBAR_W = 80;
-const PANEL_W = 260;
 const NODE_RADIUS = 9;
 const NODE_HIT_RADIUS = 14;
 const NODE_HIT_RADIUS_WALL = 30; // generous radius for wall-mode node snapping (touch-friendly)
@@ -71,21 +71,6 @@ type DragState =
 
 const WALL_DRAG_THRESHOLD = 8; // px in world coords — distinguishes tap from drag
 
-// ── Image cache (global, never GC'd per session) ─────────────
-const imgCache = new Map<string, HTMLImageElement>();
-const imgLoading = new Set<string>();
-function useImage(src: string, onLoad: () => void): HTMLImageElement | null {
-  const cached = imgCache.get(src);
-  if (cached) return cached;
-  if (!imgLoading.has(src)) {
-    imgLoading.add(src);
-    const el = new window.Image();
-    el.onload = () => { imgCache.set(src, el); imgLoading.delete(src); onLoad(); };
-    el.src = src;
-  }
-  return null;
-}
-
 // ── EditorStage ───────────────────────────────────────────────
 export function EditorStage() {
   const stageRef  = useRef<Konva.Stage>(null);
@@ -95,11 +80,7 @@ export function EditorStage() {
   const dragRef   = useRef<DragState>(null);
   const pinchRef  = useRef<{ dist: number; midX: number; midY: number; scale0: number; posX0: number; posY0: number } | null>(null);
 
-  const [pos,   setPos]   = useState({ x: 0, y: 0 });
-  const [scale, setScale] = useState(1);
-  const [size,  setSize]  = useState({ w: window.innerWidth, h: window.innerHeight });
   const [previewPt, setPreviewPt] = useState<{ x: number; y: number } | null>(null);
-  const [, forceRender] = useState(0);
 
   const store         = useStore();
   const tool          = useStore(s => s.tool);
@@ -108,52 +89,17 @@ export function EditorStage() {
   const wallStartId   = useStore(s => s.wallStartId);
   const selectedId    = useStore(s => s.selectedId);
   const floor         = useStore(s => s.floors[s.fi]);
+  const stageX        = useStore(s => s.stageX);
+  const stageY        = useStore(s => s.stageY);
+  const scale         = useStore(s => s.stageScale);
+  const viewW         = useStore(s => s.viewW);
+  const viewH         = useStore(s => s.viewH);
+  const pos  = { x: stageX, y: stageY };
+  const size = { w: viewW, h: viewH };
 
   function updateStage(x: number, y: number, s: number) {
-    setPos({ x, y });
-    setScale(s);
     store.setStageTransform(x, y, s);
   }
-
-  useEffect(() => {
-    const mobile = window.innerWidth < 768;
-    const tbW = mobile ? 0 : TOOLBAR_W;
-    const pW  = mobile ? 0 : PANEL_W;
-    const x = tbW + (window.innerWidth - tbW - pW) / 2 - WORLD / 2;
-    const y = (window.innerHeight - (mobile ? 56 : 0)) / 2 - WORLD / 2;
-    updateStage(x, y, 1);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    const fn = () => setSize({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener('resize', fn);
-    return () => window.removeEventListener('resize', fn);
-  }, []);
-
-  // Keyboard shortcuts
-  useEffect(() => {
-    const fn = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey;
-
-      if (mod && e.code === 'KeyS') { e.preventDefault(); localStorage.setItem('arcada-autosave', store.save()); }
-      if (mod && !e.shiftKey && e.code === 'KeyZ') { e.preventDefault(); store.undo(); }
-      if ((mod && e.shiftKey && e.code === 'KeyZ') || (mod && e.code === 'KeyY')) { e.preventDefault(); store.redo(); }
-      if (mod && e.code === 'KeyC') { e.preventDefault(); store.copySelected(); }
-      if (mod && e.code === 'KeyV') { e.preventDefault(); store.pasteClipboard(); }
-      if (mod && e.code === 'KeyX') { e.preventDefault(); store.cutSelected(); }
-      if (e.code === 'Delete' || e.code === 'Backspace') {
-        if (store.selectedId && !(e.target instanceof HTMLInputElement)) {
-          e.preventDefault();
-          store.deleteFurniture(store.selectedId);
-          store.select(null);
-        }
-      }
-      if (e.code === 'Escape') { store.setWallStart(null); store.select(null); store.setTool(Tool.Select); }
-    };
-    document.addEventListener('keydown', fn);
-    return () => document.removeEventListener('keydown', fn);
-  }, [store]);
 
   // Grid
   const minorIv = getGridInterval(scale, 12);
@@ -587,7 +533,6 @@ export function EditorStage() {
 
   const startNode = wallStartId !== null ? floor.nodes.find(n => n.id === wallStartId) : null;
   const selectedItem = selectedId !== null ? floor.furniture.find(f => f.id === selectedId) : null;
-  const onImageLoaded = () => forceRender(c => c + 1);
 
   return (
     <Stage
@@ -597,7 +542,7 @@ export function EditorStage() {
       onWheel={onWheel} onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp}
       onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
       onContextMenu={(e: KonvaEventObject<MouseEvent>) => e.evt.preventDefault()}
-      style={{ position: 'fixed', top: 0, left: 0, zIndex: 0, touchAction: 'none' }}
+      style={{ position: 'absolute', top: 0, left: 0, zIndex: 0, touchAction: 'none' }}
     >
       {/* Grid */}
       <Layer listening={false}>
@@ -647,7 +592,7 @@ export function EditorStage() {
 
         {/* Furniture */}
         {floor.furniture.map(item => (
-          <FurnitureVisual key={item.id} item={item} onImageLoaded={onImageLoaded} />
+          <FurnitureVisual key={item.id} item={item} />
         ))}
 
         {/* Selection handles */}
@@ -687,8 +632,9 @@ function SelectionHandles({ item, scale }: { item: FurnitureItem; scale: number 
 }
 
 // ── Purely visual furniture ───────────────────────────────────
-function FurnitureVisual({ item, onImageLoaded }: { item: FurnitureItem; onImageLoaded: () => void }) {
-  const img = useImage(`${import.meta.env.BASE_URL}assets/2d/${item.path}.svg`, onImageLoaded);
+function FurnitureVisual({ item }: { item: FurnitureItem }) {
+  const { resolveImage } = useConfig();
+  const img = useImage(resolveImage(item.path));
 
   return (
     <Group x={item.x} y={item.y} rotation={item.rot}>

@@ -1,44 +1,26 @@
 import { useState, useCallback } from 'react';
 import { Sofa, X } from 'lucide-react';
 import { useStore } from '../store';
-import catalog from '../catalog.json';
+import { useConfig } from '../config';
 import type { CatalogItem } from '../types';
-
-const TOOLBAR_W = 80;
-const PANEL_W   = 260;
-
-function useIsMobile() {
-  const [mobile, setMobile] = useState(window.innerWidth < 768);
-  useState(() => {
-    const fn = () => setMobile(window.innerWidth < 768);
-    window.addEventListener('resize', fn);
-    return () => window.removeEventListener('resize', fn);
-  });
-  return mobile;
-}
 
 export function FurniturePanel() {
   const [catIndex, setCatIndex] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const isMobile = useIsMobile();
+  const isMobile = useStore(s => s.isMobile());
   const addFurniture = useStore(s => s.addFurniture);
-  const stageX     = useStore(s => s.stageX);
-  const stageY     = useStore(s => s.stageY);
-  const stageScale = useStore(s => s.stageScale);
+  const viewCenter   = useStore(s => s.viewCenter);
+  const { catalog, resolveImage } = useConfig();
   const visibleCats = catalog.categories.map(c => c.name === 'Wall' ? { ...c, name: 'Openings' } : c);
-  const current = visibleCats[catIndex];
+  const current = visibleCats[Math.min(catIndex, visibleCats.length - 1)];
 
   const addItem = useCallback((item: CatalogItem) => {
-    const tbW = isMobile ? 0 : TOOLBAR_W;
-    const pW  = isMobile ? 0 : PANEL_W;
-    const cx = (-stageX + tbW + (window.innerWidth - tbW - pW) / 2) / stageScale;
-    const barH = isMobile ? 56 : 0;
-    const cy = (-stageY + (window.innerHeight - barH) / 2) / stageScale;
+    const { x: cx, y: cy } = viewCenter();
     const x = cx + (Math.random() - 0.5) * 60;
     const y = cy + (Math.random() - 0.5) * 60;
     addFurniture(item, x, y);
     if (isMobile) setMobileOpen(false);
-  }, [isMobile, stageX, stageY, stageScale, addFurniture]);
+  }, [isMobile, viewCenter, addFurniture]);
 
   return (
     <>
@@ -68,9 +50,9 @@ export function FurniturePanel() {
           ))}
         </div>
         <div className="items-grid">
-          {current.items.map(item => (
-            <button key={item.name} className="furniture-item" onClick={() => addItem(item as unknown as CatalogItem)}>
-              <img src={`${import.meta.env.BASE_URL}assets/2d/${item.imagePath}.svg`} alt={item.name} />
+          {current?.items.map(item => (
+            <button key={item.name} className="furniture-item" onClick={() => addItem(item)}>
+              <img src={resolveImage(item.imagePath)} alt={item.name} draggable={false} />
               <span>{item.name}</span>
             </button>
           ))}
